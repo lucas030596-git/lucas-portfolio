@@ -18,6 +18,34 @@ async function encrypt(key, draft) {
   const iv = randomBytes(12);
   return {iv:encode(iv),cipher:encode(await subtle.encrypt({name:'AES-GCM',iv},key,Buffer.from(JSON.stringify(draft))))};
 }
+const isImage = s => typeof s==='string' && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(s) && (()=>{const b=bytes(s.split(',')[1]);return b.length>=12&&b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP';})();
+async function embedMedia(draft, folder) {
+  for(const c of [draft,draft.translations?.es,draft.translations?.pt].filter(Boolean)) {
+    for(const s of c.sections??[]) {
+      const targets=[s,...(s.gallery??[]),...(s.evidence??[])];
+      for(const m of targets) if(m.image&&!isImage(m.image)){
+        assert(typeof m.image==='string'&&m.image.toLowerCase().endsWith('.webp'),'Use local .webp images');
+        const b=await readFile(resolve(folder,m.image));
+        assert(b.length<=4*1024*1024,'Image exceeds 4 MiB');
+        m.image='data:image/webp;base64,'+encode(b);
+        assert(isImage(m.image),'Invalid WebP header');
+      }
+    }
+  }
+}
+function validatePublic(p,id,data) {
+  assert(p&&typeof p==='object'&&!Array.isArray(p),'Missing public metadata');
+  assert(Object.keys(p).every(k=>['slug','title','category','kind','translations'].includes(k)),'Unexpected public metadata field');
+  const reserved=['home','projects','about','contact','privacy','goodrec','qos','b2b-plans','bulk-assignment','accessibility-and-privacy','mobile-onboarding','network-monitoring','plan-selection','bulk-workflows'];
+  const used=new Set([...reserved,...Object.keys(data.encrypted.cases),...Object.values(data.publicCases??{}).map(x=>x.slug)]);
+  assert(!used.has(id)&&!used.has(p.slug),'ID or slug already reserved');
+  assert(typeof p.slug==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug)&&p.slug.length<=70,'Invalid public slug');
+  assert(['onboarding','monitoring','plans','accessibility','bulk'].includes(p.kind),'Use existing abstract cover kind');
+  const safe=v=>typeof v==='string'&&v.trim()&&v.length<=100&&!/[<>&"']/.test(v);
+  assert(safe(p.title)&&safe(p.category),'Invalid public title/category');
+  assert(Object.keys(p.translations??{}).length===2,'Expected two public translations');
+  for(const lang of ['es','pt']){const l=p.translations[lang];assert(l&&Object.keys(l).every(k=>['title','category'].includes(k))&&safe(l.title)&&safe(l.category),'Invalid localized public metadata');}
+}
 function validate(draft) {
   const required = ['title','responsibilities','product','platforms'];
   const fields = [...required,...['eyebrow','period','status'].filter(k=>draft[k]!==undefined)];
@@ -29,7 +57,13 @@ function validate(draft) {
       const s=c.sections[i], base=draft.sections[i];
       for(const f of ['label','heading','html','note'].filter(f=>f==='label'||base[f]!==undefined)) assert(typeof s[f]==='string'&&s[f].trim(),'Missing section text: '+f);
       for(const f of ['steps','stats']) if(base[f]) assert(Array.isArray(s[f])&&s[f].length===base[f].length&&s[f].every(row=>Array.isArray(row)&&row.length===2&&row.every(v=>typeof v==='string'&&v.trim())),'Missing localized '+f);
-      for(const f of ['image','gallery','evidence','phones','video']) assert(!s[f],'Media not supported by this text-only script; never upload plaintext media');
+      for(const f of ['phones','video']) assert(!s[f],'Unsupported media format');
+      if(base.image){assert(isImage(s.image??base.image)&&typeof s.imageAlt==='string'&&s.imageAlt.trim()&&typeof s.caption==='string'&&s.caption.trim(),'Protected image and localized caption required');}
+      for(const f of ['gallery','evidence']) if(base[f]) {
+        assert(Array.isArray(s[f])&&s[f].length===base[f].length,'Media count mismatch');
+        for(let j=0;j<s[f].length;j++){const m=s[f][j];assert(typeof m.alt==='string'&&m.alt.trim()&&typeof m.caption==='string'&&m.caption.trim()&&!m.source,'Missing localized media text or unsupported source');assert(isImage(m.image??base[f][j].image),'Media must be embedded WebP');}
+      }
+      for(const f of ['gallery','evidence','image']) if(!base[f]) assert(!s[f],'Media must match English root');
     }
     if(draft.overview) assert(Array.isArray(c.overview)&&c.overview.length===draft.overview.length&&c.overview.every((row,i)=>Array.isArray(row)&&typeof row[0]==='string'&&row[1]===draft.overview[i][1]&&Number.isInteger(row[1])&&row[1]>=0&&row[1]<draft.sections.length),'Overview mismatch');
   }
@@ -55,6 +89,9 @@ async function selfTest(){
   validate(draft);
   assert.throws(()=>validate({...draft,translations:{es:sample}}));
   assert.throws(()=>validate({...draft,sections:[{...sample.sections[0],image:'private.png'}]}));
+  const media='data:image/webp;base64,'+encode(Buffer.from('RIFF0000WEBP'));
+  const gallery=[{image:media,alt:'Example',caption:'Example'}];
+  const withMedia=structuredClone(draft);withMedia.sections[0].gallery=gallery;for(const l of ['es','pt'])withMedia.translations[l].sections[0].gallery=[{alt:'Example',caption:'Example'}];validate(withMedia);
   const key=await derive('synthetic-test-only',cfg);
   const entry=await encrypt(key,draft);
   assert.deepEqual(await decrypt(key,entry),draft);
@@ -63,9 +100,9 @@ async function selfTest(){
   console.log('PASS: three locales, media rejection, round trip, unique IV, incorrect password rejection.');
 }
 async function main(){
-  const [id,draftPath,...extra]=process.argv.slice(2);
+  const [id,draftPath,publicPath,...extra]=process.argv.slice(2);
   if(id==='--self-test'&&!draftPath)return selfTest();
-  if(!id||!draftPath||extra.length||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))throw Error('Usage: node scripts/encrypt-case.mjs CASE_ID PATH_TO_PRIVATE_JSON');
+  if(!id||!draftPath||!publicPath||extra.length||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))throw Error('Usage: node scripts/encrypt-case.mjs CASE_ID PATH_TO_PRIVATE_JSON PATH_TO_PUBLIC_METADATA_JSON');
   const file=resolve('content.js');
   const original=await readFile(file,'utf8');
   const match=original.match(/^\s*window\.PORTFOLIO\s*=\s*([\s\S]*?);?\s*$/);
@@ -75,7 +112,10 @@ async function main(){
   assert(cfg&&cfg.iterations===210000&&bytes(cfg.salt).length===16,'Unexpected encryption configuration');
   assert(!Object.hasOwn(cfg.cases,id),'Case ID already exists; refusing overwrite');
   const draft=JSON.parse(await readFile(resolve(draftPath),'utf8'));
+  await embedMedia(draft,dirname(resolve(draftPath)));
   validate(draft);
+  const publicMetadata=JSON.parse(await readFile(resolve(publicPath),'utf8'));
+  validatePublic(publicMetadata,id,data);
   let password=await hiddenPassword();
   const key=await derive(password,cfg);password='';
   const entries=Object.values(cfg.cases);
@@ -84,11 +124,13 @@ async function main(){
   const entry=await encrypt(key,draft);
   assert.deepEqual(await decrypt(key,entry),draft);
   cfg.cases[id]=entry;
+  data.publicCases??={};
+  data.publicCases[id]=publicMetadata;
   const output='window.PORTFOLIO='+JSON.stringify(data)+';\n';
   assert.equal(await readFile(file,'utf8'),original,'content.js changed during execution; retry');
   const temp=join(dirname(file),'.content-encrypted-'+randomBytes(8).toString('hex')+'.tmp');
   await writeFile(temp,output,{flag:'wx',mode:0o600});
   await rename(temp,file);
-  console.log('Encrypted case added to content.js. Public card, route and deployment are separate steps. No plaintext written.');
+  console.log('Encrypted case added to content.js. Public metadata added. No plaintext case content written. Review and commit only content.js.');
 }
 main().catch(e=>{console.error('Stopped:',e.message);process.exitCode=1;});
