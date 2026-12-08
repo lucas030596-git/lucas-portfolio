@@ -10,6 +10,7 @@ window.PORTFOLIO_TRANSLATIONS = {
   "Case study sections": ["Secciones del caso","Seções do caso"],
   "Project navigation": ["Navegación de proyectos","Navegação de projetos"],
   "Enlarge": ["Ampliar","Ampliar"],
+  "View current flow screenshots": ["Ver capturas del flujo actual","Ver capturas do fluxo atual"],
   "Explore supporting material": ["Ver material complementario","Ver material complementar"],
   "Download source PDF": ["Descargar el PDF original","Baixar o PDF original"],
   "The problem": ["El problema","O problema"],
