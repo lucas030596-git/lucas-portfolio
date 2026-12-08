@@ -201,6 +201,7 @@ window.PORTFOLIO_TRANSLATIONS = {
   "HBC Plans<br>Redesign": ["Rediseño de<br>planes de HBC","Redesign de<br>planos do HBC"],
   "HBC Bulk<br>Assignment": ["Asignación masiva<br>en HBC","Atribuição em massa<br>no HBC"],
   "This case study is available with a password. Have one? You can explore the full story below.": ["Ingresa la contraseña para leer el caso completo.","Digite a senha para ler o estudo de caso completo."],
+  "Case study": ["Estudio de caso","Estudo de caso"],
   "Case study password": ["Contraseña del caso","Senha do estudo de caso"],
   "Enter your password": ["Ingresa la contraseña","Digite a senha"],
   "Unlock case study": ["Abrir el caso","Abrir estudo de caso"],

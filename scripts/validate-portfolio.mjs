@@ -14,6 +14,15 @@ for(const [id,entry] of Object.entries(cfg.cases)){
  assert(!ivs.has(entry.iv),'Duplicate IV');ivs.add(entry.iv);ids.add(id);
 }
 for(const id of Object.keys(legacy))assert(ids.has(id),'Missing legacy case: '+id);
+for(const [id,entry] of Object.entries(data.openCases??{})){
+ assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)&&!reserved.has(id)&&!ids.has(id),'Invalid public case ID');
+ assert(entry.title&&entry.sections?.length,'Missing public case content');
+ for(const lang of ['es','pt']){
+  const localized=entry.translations?.[lang];
+  assert(localized?.title&&localized.sections?.length===entry.sections.length,'Missing or incomplete public case translation');
+ }
+ ids.add(id);
+}
 for(const [id,p] of Object.entries(data.publicCases??{})){
  assert(!reserved.has(id)&&ids.has(id),'Invalid extra project');
  assert(typeof p.slug==='string'&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug)&&!reserved.has(p.slug),'Duplicate or invalid slug');
@@ -24,6 +33,6 @@ for(const [id,p] of Object.entries(data.publicCases??{})){
  for(const lang of ['es','pt'])assert(safe(p.translations?.[lang]?.title)&&safe(p.translations?.[lang]?.category),'Missing translation');
 }
 for(const id of ids)assert(Object.hasOwn(legacy,id)||Object.hasOwn(data.publicCases??{},id),'Encrypted case missing public card');
-assert(Object.keys(data).every(k=>['images','encrypted','publicCases'].includes(k)),'Unexpected plaintext root field');
+assert(Object.keys(data).every(k=>['images','encrypted','publicCases','openCases'].includes(k)),'Unexpected plaintext root field');
 for(const name of Object.values(data.images))assert(typeof name==='string'&&!name.includes('..'),'Invalid image reference');
 console.log('PASS: encrypted record structure, unique IVs, legacy cases, routes and public metadata translations. Private translations require local password-based verification.');
