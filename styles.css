@@ -320,6 +320,7 @@
 .case-gallery{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;margin-top:12px}
 .case-gallery.single{grid-template-columns:minmax(0,1fr)}
 .case-gallery figure{margin:0;min-width:0}
+.case-gallery .case-frame-label{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--ink)}
 .case-gallery .zoom{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .case-gallery img{display:block;width:100%;height:auto}
 .case-gallery figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:12px;line-height:1.65;color:var(--muted);margin-top:12px}
