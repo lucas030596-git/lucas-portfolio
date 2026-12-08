@@ -93,8 +93,8 @@ async function selfTest(){
   const gallery=[{image:media,alt:'Example',caption:'Example'}];
   const withMedia=structuredClone(draft);withMedia.sections[0].gallery=gallery;for(const l of ['es','pt'])withMedia.translations[l].sections[0].gallery=[{alt:'Example',caption:'Example'}];validate(withMedia);
   const key=await derive('synthetic-test-only',cfg);
-  const entry=await encrypt(key,draft);
-  assert.deepEqual(await decrypt(key,entry),draft);
+  const entry=await encrypt(key,withMedia);
+  assert.deepEqual(await decrypt(key,entry),withMedia);
   assert.notEqual((await encrypt(key,draft)).iv,entry.iv);
   await assert.rejects(decrypt(await derive('wrong-test-only',cfg),entry));
   console.log('PASS: three locales, media rejection, round trip, unique IV, incorrect password rejection.');
@@ -133,4 +133,4 @@ async function main(){
   await rename(temp,file);
   console.log('Encrypted case added to content.js. Public metadata added. No plaintext case content written. Review and commit only content.js.');
 }
-main().catch(e=>{console.error('Stopped:',e.message);process.exitCode=1;});
+main().catch(e=>{console.error('Stopped:',e instanceof SyntaxError?'Invalid JSON input':e.message);process.exitCode=1;});
