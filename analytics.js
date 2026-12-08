@@ -76,7 +76,7 @@
    document.cookie = name + '=; Max-Age=0; Path=/; Domain=lucasescobar.me';
   }
  }
- const projects = new Set(['goodrec', 'qos', 'b2b-plans', 'bulk-assignment']);
+ const projects = new Set(['goodrec', 'qos', 'b2b-plans', 'bulk-assignment', ...Object.keys(window.PORTFOLIO?.publicCases??{}).filter(id=>Object.hasOwn(window.PORTFOLIO.encrypted.cases,id))]);
  const routes = new Set(['home', 'projects', 'about', 'contact', 'privacy', 'accessibility-and-privacy', ...projects]);
  let lastView = '';
  let previousLocation = document.referrer ? (() => {
