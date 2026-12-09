@@ -405,3 +405,5 @@ Object.assign(window.PORTFOLIO_TRANSLATIONS,{
     "Estes diagramas descrevem fluxos, não resultados de desempenho medidos."
   ]
 });
+
+Object.assign(window.PORTFOLIO_TRANSLATIONS,{"Design context":["Contexto de diseño","Contexto de design"],"Workflow illustration":["Ilustración del proceso","Ilustração do fluxo"],"Scope":["Alcance","Escopo"],"Content":["Contenido","Conteúdo"],"Approval":["Aprobación","Aprovação"],"Files":["archivos","arquivos"],"View real pull request":["Ver pull request real","Ver pull request real"],"From design context to shipped code":["Del contexto de diseño al código publicado","Do contexto de design ao código publicado"]});
