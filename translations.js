@@ -206,6 +206,7 @@ window.PORTFOLIO_TRANSLATIONS = {
   "Case study password": ["Contraseña del caso","Senha do estudo de caso"],
   "Enter your password": ["Ingresa la contraseña","Digite a senha"],
   "Unlock case study": ["Abrir el caso","Abrir estudo de caso"],
+  "Request case study access": ["Solicitar acceso a los casos","Solicitar acesso aos estudos de caso"],
   "Request access": ["Solicitar acceso","Solicitar acesso"],
   "Portfolio case study access": ["Acceso a un caso del portafolio","Acesso a um estudo de caso do portfólio"],
   "Full case study in English.": ["Caso completo disponible en inglés.","Estudo de caso completo em inglês."],
